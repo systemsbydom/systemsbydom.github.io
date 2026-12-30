@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://dom-design-ph.github.io/sitemap.xml
+Sitemap: https://systemsbydom.github.io/sitemap.xml
