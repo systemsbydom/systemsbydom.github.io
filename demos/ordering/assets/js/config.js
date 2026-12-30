@@ -1,4 +1,4 @@
-/* Sample restaurant for the Dom Design ordering demo. Every name, price, cost and phone number here is made up. */
+/* Sample restaurant for the Systems by Dom ordering demo. Every name, price, cost and phone number here is made up. */
 (function () {
   const pic = (emoji, a, b) => "data:image/svg+xml," + encodeURIComponent(
     `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300"><rect width="400" height="300" fill="${a}"/><circle cx="200" cy="158" r="112" fill="${b}"/><circle cx="200" cy="158" r="88" fill="#fff" opacity=".55"/><text x="200" y="204" font-size="124" text-anchor="middle">${emoji}</text></svg>`);
