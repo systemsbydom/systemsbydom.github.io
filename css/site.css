@@ -1,4 +1,4 @@
-/* Dom Design. The look comes from green ledger paper: ruled lines, a red margin, pen ink. */
+/* Systems by Dom. The look comes from green ledger paper: ruled lines, a red margin, pen ink. */
 :root {
   --paper: #edf3ea; --sheet: #fafcf8; --rule: #c9dbc7; --ink: #14261e; --soft: #4b6156; --red: #c4322b;
   --blue: #1d4191; --flame: #b5401b; --folder: #7d5200; --accent: #17603f; --on: #fff;
@@ -47,13 +47,14 @@ section { padding: clamp(60px, 8vw, 104px) 0; }
 .hero { padding: clamp(48px, 7vw, 92px) 0 clamp(60px, 8vw, 110px); overflow: hidden; }
 .hero .wrap { display: grid; grid-template-columns: 1.02fr 1fr; gap: 56px; align-items: center; }
 .hero .words { display: grid; gap: 24px; }
-.hero .words .lead, .hero .words h1 { background: var(--paper); box-shadow: 0 0 0 8px var(--paper); }
-.scene { position: relative; min-height: 500px; }
-.logbook { position: absolute; left: 0; top: 0; width: 74%; background: #fffdf3; padding: 22px 20px 26px 56px; font: 400 18px/34px var(--pen); color: #24377c; border: 1px solid #ddd6bd; transform: rotate(-2.2deg); box-shadow: 0 8px 22px rgb(20 38 30 / .12);
+.ledger .words { background: var(--paper); box-shadow: 0 0 0 14px var(--paper); } /* keeps the ruled lines out of the text */
+.asks { padding-bottom: 64px; } .asks .words { display: grid; gap: 22px; max-width: 760px; }
+.scene { display: grid; }
+.logbook { width: 74%; background: #fffdf3; padding: 22px 20px 26px 56px; font: 400 18px/34px var(--pen); color: #24377c; border: 1px solid #ddd6bd; transform: rotate(-2.2deg); box-shadow: 0 8px 22px rgb(20 38 30 / .12);
   background-image: linear-gradient(90deg, transparent 43px, #e58f8a 43px 44px, transparent 44px), repeating-linear-gradient(transparent 0 33px, #cfdbe6 33px 34px); background-position: 0 0, 0 22px; }
 .logbook span { display: block; white-space: nowrap; overflow: hidden; } .logbook s { text-decoration-thickness: 2px; } .logbook em { font-style: normal; color: var(--red); }
 .screen { border: 1px solid var(--ink); border-radius: 8px; overflow: hidden; background: #fff; box-shadow: 0 18px 44px rgb(20 38 30 / .22); }
-.scene .screen { position: absolute; right: 0; bottom: 0; width: 88%; }
+.scene .screen { position: relative; justify-self: end; width: 88%; margin-top: -10px; }
 
 /* same night, two ways */
 .ways { width: 100%; border-collapse: collapse; }
@@ -89,7 +90,7 @@ section { padding: clamp(60px, 8vw, 104px) 0; }
 .tabs button { font: 620 15px/1.2 var(--font); min-height: 44px; padding: 10px 16px; border: 1px solid var(--ink); border-radius: var(--r); background: transparent; color: var(--ink); cursor: pointer; }
 .tabs button:hover { background: var(--paper); } .tabs button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: #fff; }
 .demo { position: relative; border: 1px solid var(--ink); border-radius: 10px; overflow: hidden; background: #fff; }
-.demo .poster { width: 100%; height: 100%; object-fit: cover; object-position: top left; filter: brightness(.42); }
+.demo .poster { width: 100%; height: 100%; object-fit: cover; object-position: top left; filter: blur(5px) brightness(.34); transform: scale(1.03); }
 .demo .go { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 12px; color: #fff; text-align: center; padding: 20px; }
 .demo .go .btn { background: #fff; color: var(--ink); border-color: #fff; } .demo .go .btn:hover { background: var(--accent); color: #fff; border-color: var(--accent); }
 .demo iframe { border: 0; display: block; transform-origin: 0 0; }
@@ -107,7 +108,7 @@ section { padding: clamp(60px, 8vw, 104px) 0; }
 .faq details[open] summary::after { content: "–"; }
 .faq details p { padding: 0 40px 20px 0; color: var(--soft); max-width: 72ch; }
 .faqs { display: grid; grid-template-columns: 250px minmax(0, 1fr); gap: 60px; align-items: start; }
-.toc { position: sticky; top: 92px; display: grid; gap: 2px; } .toc a { color: var(--ink); text-decoration: none; padding: 7px 0 7px 12px; border-left: 2px solid var(--rule); } .toc a:hover { border-color: var(--red); }
+.toc { position: sticky; top: 92px; display: grid; gap: 2px; max-height: calc(100vh - 112px); overflow-y: auto; } .toc a { color: var(--ink); text-decoration: none; padding: 7px 0 7px 12px; border-left: 2px solid var(--rule); } .toc a:hover { border-color: var(--red); }
 .topic { margin-bottom: 52px; } .topic h2 { font-size: 30px; padding-bottom: 12px; border-bottom: 2px solid var(--ink); }
 .find { width: min(560px, 100%); min-height: 54px; padding: 12px 16px; border: 2px solid var(--ink); border-radius: var(--r); background: #fff; color: var(--ink); font: 17px var(--font); }
 .find::placeholder { color: #5f7368; }
@@ -126,7 +127,7 @@ footer { background: var(--ink); color: #c6d6cc; border-top: 1px solid #34493e; 
 @media (max-width: 960px) {
   .hero .wrap, .split, .contact .wrap, .two, .faqs { grid-template-columns: minmax(0, 1fr); gap: 40px; }
   .split.flip .screen { order: 0; } .steps { grid-template-columns: 1fr 1fr; } .feat { grid-template-columns: 1fr 1fr; } .try { grid-template-columns: 1fr; }
-  .pair { grid-template-columns: minmax(0, 1fr); } .toc { position: static; grid-template-columns: 1fr 1fr; gap: 2px 16px; }
+  .pair { grid-template-columns: minmax(0, 1fr); } .toc { position: static; max-height: none; overflow: visible; grid-template-columns: 1fr 1fr; gap: 2px 16px; }
 }
 @media (max-width: 960px) { .doors.three { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 680px) {
@@ -134,7 +135,7 @@ footer { background: var(--ink); color: #c6d6cc; border-top: 1px solid #34493e; 
   html { scroll-padding-top: 120px; }
   .top .wrap { flex-wrap: wrap; gap: 0 16px; padding-block: 8px 0; } .top nav { order: 3; width: 100%; margin: 0; gap: 10px; justify-content: space-between; } .top .btn { margin-left: auto; }
   .doors, .steps, .feat { grid-template-columns: minmax(0, 1fr); } .steps { gap: 24px; }
-  .scene { min-height: 400px; } .logbook { width: 88%; font-size: 16px; padding-left: 52px; } .scene .screen { width: 94%; }
+  .ledger .words { box-shadow: 0 0 0 20px var(--paper); } .logbook { width: 88%; font-size: 16px; padding-left: 52px; } .scene .screen { width: 94%; }
   .door figure { height: 200px; margin-left: 20px; } .door .txt { padding: 24px 20px; }
   .ways thead { display: none; } .ways tr { display: block; padding: 18px 0; border-bottom: 1px solid var(--rule); } .ways th, .ways td, .ways tbody th, .ways .was { display: block; width: auto; padding: 2px 0; border: 0; }
   .hero .btn { width: 100%; }
