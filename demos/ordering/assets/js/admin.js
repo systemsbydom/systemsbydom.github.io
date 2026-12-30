@@ -175,7 +175,7 @@
       <div style="display:flex;justify-content:space-between;align-items:center;margin:10px 0 8px"><b>${money(o.total)}${o.deliveryFee ? ` <span class="muted small">incl. ${money(o.deliveryFee)} delivery</span>` : ""}</b>${PP.can("costs") ? `<span class="muted small">cost ${money(o.cost)}</span>` : ""}</div>
       ${riderControls(o)}
       <div class="acts">${n ? `<button class="btn btn-sm btn-orange" data-status="${n[0]}" data-id="${o.id}">${n[1]}</button>` : ""}
-        ${["new", "preparing", "ready"].includes(o.status) ? `<button class="btn btn-sm btn-ghost" data-status="cancelled" data-id="${o.id}">Cancel</button>` : ""}
+        ${["new", "preparing", "ready"].includes(o.status) ? `<button class="btn btn-sm btn-ghost" data-slip="${o.id}">🖨 Kitchen slip</button><button class="btn btn-sm btn-ghost" data-status="cancelled" data-id="${o.id}">Cancel</button>` : ""}
         ${o.status === "cancelled" ? `<button class="btn btn-sm btn-ghost" data-status="new" data-id="${o.id}">Re-open</button>` : ""}</div>
     </div>`;
   }
@@ -210,6 +210,7 @@
       <div class="field"><label>Name</label><input class="input" id="wName" value="Walk-in"></div>
       <div class="form-grid"><div class="field"><label>Type</label><select class="input" id="wType">${S.business.services.filter((s) => s !== "Delivery").map((s) => `<option>${esc(s)}</option>`).join("")}</select></div>
       <div class="field"><label>Payment</label><select class="input" id="wPay"><option>Cash</option><option>GCash</option></select></div></div>
+      <div class="field"><label>Table or note for the kitchen</label><input class="input" id="wNote" maxlength="80" placeholder="e.g. Table 4, no onions"></div>
       <div style="max-height:300px;overflow:auto;border:1px solid var(--line);border-radius:10px;padding:4px 10px;margin-bottom:12px">
       ${items.map((m) => `<div class="alert-row"><span>${esc(m.name)} <span class="muted small">${money(m.price)} · ${PP.portionsLeft(S, m)} left</span></span><input class="input mini" type="number" min="0" value="0" data-w="${m.id}"></div>`).join("")}</div>
       <p class="small" id="wErr" style="color:var(--red)"></p>
@@ -218,10 +219,60 @@
       const lines = $$("[data-w]").map((i) => ({ itemId: i.dataset.w, qty: Math.floor(num(i.value)), addons: [], note: "" })).filter((l) => l.qty > 0);
       if (!lines.length) return ($("#wErr").textContent = "Add at least one item.");
       $("#wSave").disabled = true;
-      try { await PP.placeOrder({ name: $("#wName").value || "Walk-in", phone: "-", type: $("#wType").value, address: "", payment: $("#wPay").value, notes: "Walk-in" }, lines); closeDlg(); toast("Order created"); }
+      try { const saved = await PP.placeOrder({ name: $("#wName").value || "Walk-in", phone: "-", type: $("#wType").value, address: "", payment: $("#wPay").value, notes: $("#wNote").value.trim() || "Walk-in" }, lines); closeDlg(); toast("Order created"); slipAfterSave(saved.id); }
       catch (e) { $("#wErr").textContent = e.message; $("#wSave").disabled = false; }
     };
   }
+
+  /* ---------- KITCHEN SLIP (small receipt paper) ---------- */
+  // Both settings are kept per device, so only the counter or kitchen device prints.
+  let slipAuto = localStorage.getItem("ddo:slipAuto") === "on";
+  let slipWidth = localStorage.getItem("ddo:slipWidth") === "58" ? 58 : 80;
+  const slipQueue = []; let slipBusy = false;
+  const syncSlipBtn = () => { $("#slipAutoBtn").textContent = slipAuto ? "🖨 Auto-print: on" : "🖨 Auto-print: off"; $("#slipAutoBtn").setAttribute("aria-pressed", slipAuto); };
+  // No prices, phone or address: only what the kitchen needs to cook the order
+  function slipHTML(o) {
+    const c = o.customer, note = c.notes && c.notes !== "Walk-in" ? c.notes : "", n = o.lines.reduce((t, l) => t + l.qty, 0);
+    return `<div class="slip w${slipWidth}"><div class="s-top">KITCHEN COPY</div><div class="s-no">${esc(o.no)}</div><div class="s-type">${esc(c.type)}</div>
+      ${c.scheduledFor ? `<div class="s-box">FOR LATER<br>${esc(PP.whenLabel(c.scheduledFor))}</div>` : ""}
+      ${note ? `<div class="s-box">${esc(note)}</div>` : ""}
+      <div class="s-row"><span>${esc(c.name)}</span><span>${dateTime(o.createdAt)}</span></div>
+      <ul>${o.lines.map((l) => `<li><b>${l.qty}</b><div><strong>${esc(l.name)}</strong>${(l.addonNames || []).map((a) => `<span>+ ${esc(a)}</span>`).join("")}${l.note ? `<em>${esc(l.note)}</em>` : ""}</div></li>`).join("")}</ul>
+      <div class="s-row s-end"><span>${n} item${n === 1 ? "" : "s"}</span><span>Printed ${time(new Date().toISOString())}</span></div><div class="s-foot">For the kitchen only. Not a receipt.</div></div>`;
+  }
+  function slipDlg(id) {
+    const o = S.orders.find((x) => x.id === id); if (!o) return;
+    dialog("Kitchen slip", `<div class="slip-prev" id="slipPrev">${slipHTML(o)}</div>
+      <div class="field"><label for="slipW">Paper width</label><select class="input" id="slipW"><option value="80">3 inch paper (80 mm)</option><option value="58">2 inch paper (58 mm)</option></select></div>
+      <button class="btn btn-orange btn-block" id="slipGo">🖨 Print slip</button>`);
+    $("#slipW").value = String(slipWidth);
+    $("#slipW").onchange = (e) => { slipWidth = +e.target.value; localStorage.setItem("ddo:slipWidth", slipWidth); $("#slipPrev").innerHTML = slipHTML(o); };
+    $("#slipGo").onclick = () => { closeDlg(); printSlip(id); };
+    $("#slipGo").focus();
+  }
+  function printSlip(id) { slipQueue.push(id); nextSlip(); }
+  // One slip per print job, so the printer cuts the paper after each order
+  function nextSlip() {
+    if (slipBusy) return;
+    const id = slipQueue.shift(); if (!id) return;
+    const o = S.orders.find((x) => x.id === id); if (!o) return nextSlip();
+    slipBusy = true;
+    const box = document.createElement("div"); box.id = "slipPrint"; box.innerHTML = slipHTML(o); document.body.append(box);
+    const mm = Math.ceil(box.offsetHeight * 25.4 / 96) + 6;
+    const css = document.createElement("style"); css.textContent = `@page { size: ${slipWidth}mm ${Math.max(mm, slipWidth + 1)}mm; margin: 0; }`; document.head.append(css);
+    document.body.classList.add("print-slip");
+    let done = false;
+    const finish = () => { if (done) return; done = true; window.removeEventListener("afterprint", finish); document.body.classList.remove("print-slip"); box.remove(); css.remove(); slipBusy = false; setTimeout(nextSlip, 300); };
+    window.addEventListener("afterprint", finish);
+    setTimeout(() => { try { window.print(); } catch (e) { toast("Printing is not available on this device"); finish(); } setTimeout(finish, 60000); }, 50);
+  }
+  // The new order reaches this screen a moment after it is saved
+  async function slipAfterSave(id) {
+    for (let i = 0; i < 20 && !S.orders.some((o) => o.id === id); i++) await new Promise((r) => setTimeout(r, 100));
+    if (!slipAuto) slipDlg(id);
+  }
+  $("#slipAutoBtn").onclick = () => { slipAuto = !slipAuto; localStorage.setItem("ddo:slipAuto", slipAuto ? "on" : "off"); syncSlipBtn(); toast(slipAuto ? "Every new order will print from this device" : "Auto-print is off"); };
+  syncSlipBtn();
 
   /* ---------- message rider ---------- */
   function riderMessage(o) {
@@ -845,6 +896,7 @@
     if (t.dataset.edititem) return itemDlg(t.dataset.edititem);
     if (t.dataset.editaddon) return addonDlg(t.dataset.editaddon);
     if (t.dataset.msg) return messageDlg(t.dataset.msg);
+    if (t.dataset.slip) return slipDlg(t.dataset.slip);
     if (t.dataset.delpay) { if (confirm("Remove this payout entry?")) run(() => PP.deletePayout(t.dataset.delpay)); return; }
     if (t.id === "manualOrder") return walkIn();
     if (t.id === "addIng") return ingDlg();
@@ -899,6 +951,7 @@
     S = PP.get();
     const added = S.orders.filter((o) => !known.has(o.id));
     added.forEach((o) => { known.add(o.id); fresh.add(o.id); setTimeout(() => fresh.delete(o.id), 6000); });
+    if (slipAuto) added.filter((o) => o.status === "new").forEach((o) => printSlip(o.id));
     if (added.length) { beep(); toast(`🔔 New order ${added[0].no} — ${added[0].customer.name}${added[0].customer.type === "Delivery" ? " (delivery)" : ""}`); }
     $("#liveDot").classList.remove("pulse"); void $("#liveDot").offsetWidth; $("#liveDot").classList.add("pulse");
     if (ev && ev.type === "locations") { if (tab === "delivery") renderDeliveries(); return; }
