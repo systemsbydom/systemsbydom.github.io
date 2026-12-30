@@ -78,7 +78,8 @@
     <!-- ORDERS -->
     <section data-view="orders" class="hidden">
       <div class="view-head"><div><h1>Orders</h1><p class="muted">New orders appear here instantly. Move them along as you cook.</p></div>
-        <button class="btn btn-orange btn-sm" id="manualOrder">+ Walk-in order</button></div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn btn-ghost btn-sm" id="slipAutoBtn" title="Print a kitchen slip for every new order from this device">🖨 Auto-print: off</button>
+        <button class="btn btn-orange btn-sm" id="manualOrder">+ Walk-in order</button></div></div>
       <div class="tabs" id="orderFilter">
         <button data-f="active" class="active">Active</button><button data-f="completed">Completed</button>
         <button data-f="cancelled">Cancelled</button><button data-f="all">All</button>
