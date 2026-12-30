@@ -205,3 +205,31 @@ tr.off td { opacity: .5; }
   .form-grid { grid-template-columns: minmax(0, 1fr); }
   table.as-cards .lvl { width: 90px; }
 }
+
+/* kitchen slip: black on white, sized for 80 mm or 58 mm receipt paper */
+.slip { width: 72mm; margin: 0 auto; padding: 3mm 0; background: #fff; color: #000; font: 13px/1.35 Arial, Helvetica, sans-serif; text-align: left; overflow-wrap: anywhere; }
+.slip.w58 { width: 48mm; font-size: 12px; }
+.slip .s-top { text-align: center; font-weight: 700; letter-spacing: .2em; }
+.slip .s-no { text-align: center; font-size: 30px; font-weight: 700; line-height: 1.15; }
+.slip.w58 .s-no { font-size: 24px; }
+.slip .s-type { text-align: center; font-size: 17px; font-weight: 700; text-transform: uppercase; }
+.slip .s-box { margin: 6px 0; padding: 5px; border: 2px solid #000; text-align: center; font-size: 16px; font-weight: 700; }
+.slip .s-row { display: flex; justify-content: space-between; gap: 8px; margin-top: 6px; }
+.slip .s-row span:last-child { flex: none; }
+.slip .s-foot { margin-top: 6px; text-align: center; font-weight: 700; }
+.slip ul { list-style: none; margin: 6px 0; padding: 0; border-top: 2px dashed #000; border-bottom: 2px dashed #000; }
+.slip li { display: flex; gap: 10px; padding: 6px 0; font-size: 17px; line-height: 1.25; }
+.slip.w58 li { font-size: 15px; }
+.slip li + li { border-top: 1px solid #000; }
+.slip li b { min-width: 24px; font-size: 1.2em; line-height: 1.05; }
+.slip li div { min-width: 0; flex: 1; }
+.slip li span, .slip li em { display: block; font-size: .85em; font-style: normal; }
+.slip li em { font-weight: 700; }
+.slip-prev { margin-bottom: 14px; padding: 10px; border-radius: 12px; background: var(--sand); overflow-x: auto; }
+.slip-prev .slip { box-sizing: content-box; padding: 3mm; max-width: calc(100% - 6mm); box-shadow: 0 1px 6px rgba(0,0,0,.15); }
+#slipPrint { position: absolute; left: -9999px; top: 0; }
+@media print {
+  body.print-slip { margin: 0; padding: 0; background: #fff; }
+  body.print-slip > *:not(#slipPrint) { display: none !important; }
+  body.print-slip #slipPrint { position: static; }
+}
